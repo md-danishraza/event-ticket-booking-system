@@ -4,7 +4,7 @@
 Full-stack event ticket booking system built with Test-Driven Development (TDD).
 
 ## Tech Stack
-- **Backend:** NestJS, TypeScript, Prisma, PostgreSQL (Supabase), Vitest
+- **Backend:** NestJS, TypeScript, Prisma, PostgreSQL (Supabase), Jest
 - **Frontend:** React, TypeScript, Vite, Tailwind CSS, shadcn/ui, Redux toolkit, Vitest
 - **Deployment:** Render (Backend), Netlify (Frontend)
 
