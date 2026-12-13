@@ -87,6 +87,14 @@ export class BookingsService {
     return bookings.map((booking) => BookingResponseDto.fromPrisma(booking));
   }
 
+  async cancel(
+    _userId: string,
+    _bookingId: string,
+    _now?: Date,
+  ): Promise<BookingResponseDto> {
+    throw new Error('Not implemented');
+  }
+
   private validateTicketInteger(tickets: number): void {
     try {
       assertValidTicketCount(tickets, Number.MAX_SAFE_INTEGER);

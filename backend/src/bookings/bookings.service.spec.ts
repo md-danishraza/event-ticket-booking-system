@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
 import {
@@ -247,6 +248,93 @@ describe('BookingsService', () => {
         userId: 'user-1',
         totalPrice: 100,
       });
+    });
+  });
+
+  describe('cancel', () => {
+    it('cancels CONFIRMED booking for owner before startTime and restores seats atomically', async () => {
+      const event = makeEvent({ seatsAvailable: 7 });
+      const booking = makeBooking({
+        id: 'booking-1',
+        userId: 'user-1',
+        eventId: 'event-1',
+        tickets: 3,
+        status: BookingStatus.CONFIRMED,
+        event,
+      });
+
+      prisma.booking.findUnique.mockResolvedValue(booking);
+      prisma.booking.updateMany.mockResolvedValue({ count: 1 });
+      prisma.event.update.mockResolvedValue(makeEvent({ seatsAvailable: 10 }));
+
+      const result = await service.cancel('user-1', 'booking-1', now);
+
+      expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+      expect(prisma.booking.updateMany).toHaveBeenCalledWith({
+        where: { id: 'booking-1', status: BookingStatus.CONFIRMED },
+        data: { status: BookingStatus.CANCELLED },
+      });
+      expect(prisma.event.update).toHaveBeenCalledWith({
+        where: { id: 'event-1' },
+        data: { seatsAvailable: { increment: 3 } },
+      });
+      expect(result.status).toBe(BookingStatus.CANCELLED);
+    });
+
+    it('throws ForbiddenException when a non-owner tries to cancel', async () => {
+      const booking = makeBooking({
+        userId: 'user-1',
+        status: BookingStatus.CONFIRMED,
+        event: makeEvent(),
+      });
+      prisma.booking.findUnique.mockResolvedValue(booking);
+
+      await expect(
+        service.cancel('other-user', 'booking-1', now),
+      ).rejects.toThrow(ForbiddenException);
+
+      expect(prisma.booking.updateMany).not.toHaveBeenCalled();
+      expect(prisma.event.update).not.toHaveBeenCalled();
+    });
+
+    it('throws BadRequestException when event has already started', async () => {
+      const booking = makeBooking({
+        userId: 'user-1',
+        status: BookingStatus.CONFIRMED,
+        event: makeEvent({ startTime: new Date('2026-12-15T10:00:00.000Z') }),
+      });
+      prisma.booking.findUnique.mockResolvedValue(booking);
+
+      await expect(service.cancel('user-1', 'booking-1', now)).rejects.toThrow(
+        BadRequestException,
+      );
+
+      expect(prisma.booking.updateMany).not.toHaveBeenCalled();
+      expect(prisma.event.update).not.toHaveBeenCalled();
+    });
+
+    it('throws ConflictException on double cancel and never double-restores seats', async () => {
+      const cancelledBooking = makeBooking({
+        userId: 'user-1',
+        status: BookingStatus.CANCELLED,
+        event: makeEvent({ seatsAvailable: 10 }),
+      });
+      prisma.booking.findUnique.mockResolvedValue(cancelledBooking);
+
+      await expect(service.cancel('user-1', 'booking-1', now)).rejects.toThrow(
+        ConflictException,
+      );
+
+      expect(prisma.booking.updateMany).not.toHaveBeenCalled();
+      expect(prisma.event.update).not.toHaveBeenCalled();
+    });
+
+    it('throws NotFoundException when booking does not exist', async () => {
+      prisma.booking.findUnique.mockResolvedValue(null);
+
+      await expect(
+        service.cancel('user-1', 'missing-booking', now),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 });
