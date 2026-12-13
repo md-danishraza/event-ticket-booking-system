@@ -52,6 +52,23 @@ export interface SearchEventsQuery {
   maxPrice?: number;
 }
 
+export interface CreateEventRequest {
+  eventCode: string;
+  name: string;
+  venue: string;
+  category: EventCategory;
+  startTime: string;
+  ticketPrice: number;
+  seatsAvailable: number;
+}
+
+export type UpdateEventRequest = Partial<CreateEventRequest>;
+
+export interface AddSeatsRequest {
+  id: string;
+  seats: number;
+}
+
 export function toNumericPrice(value: number | string): number {
   const num = typeof value === 'number' ? value : Number(value);
   return Number.isFinite(num) ? num : 0;
