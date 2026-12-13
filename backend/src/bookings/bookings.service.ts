@@ -78,8 +78,13 @@ export class BookingsService {
     });
   }
 
-  async getMyBookings(_userId: string): Promise<BookingResponseDto[]> {
-    throw new Error('Not implemented');
+  async getMyBookings(userId: string): Promise<BookingResponseDto[]> {
+    const bookings = await this.prisma.booking.findMany({
+      where: { userId },
+      include: { event: true },
+      orderBy: { bookedAt: 'desc' },
+    });
+    return bookings.map((booking) => BookingResponseDto.fromPrisma(booking));
   }
 
   private validateTicketInteger(tickets: number): void {
