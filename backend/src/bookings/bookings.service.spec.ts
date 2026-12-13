@@ -223,4 +223,30 @@ describe('BookingsService', () => {
       expect(booking.totalPrice).toBe(100);
     });
   });
+
+  describe('getMyBookings', () => {
+    it('returns only bookings belonging to the authenticated userId', async () => {
+      const event = makeEvent();
+      const userBooking = makeBooking({
+        id: 'booking-user-1',
+        userId: 'user-1',
+        event,
+      });
+      prisma.booking.findMany.mockResolvedValue([userBooking]);
+
+      const result = await service.getMyBookings('user-1');
+
+      expect(prisma.booking.findMany).toHaveBeenCalledWith({
+        where: { userId: 'user-1' },
+        include: { event: true },
+        orderBy: { bookedAt: 'desc' },
+      });
+      expect(result).toHaveLength(1);
+      expect(result[0]).toMatchObject({
+        id: 'booking-user-1',
+        userId: 'user-1',
+        totalPrice: 100,
+      });
+    });
+  });
 });

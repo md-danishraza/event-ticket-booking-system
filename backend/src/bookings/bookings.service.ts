@@ -78,6 +78,10 @@ export class BookingsService {
     });
   }
 
+  async getMyBookings(_userId: string): Promise<BookingResponseDto[]> {
+    throw new Error('Not implemented');
+  }
+
   private validateTicketInteger(tickets: number): void {
     try {
       assertValidTicketCount(tickets, Number.MAX_SAFE_INTEGER);
