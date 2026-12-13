@@ -37,8 +37,8 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-40 border-b border-border/80 bg-background/85 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-        <Link to="/" className="flex items-center gap-2 font-bold tracking-tight">
-          <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm">
+        <Link to="/" className="group flex items-center gap-2 font-bold tracking-tight">
+          <span className="cyber-glow flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground transition-transform duration-200 group-hover:scale-105">
             <Ticket className="size-4" />
           </span>
           <span className="text-lg">
@@ -110,6 +110,7 @@ export function Navbar() {
             variant="ghost"
             size="icon"
             aria-label="Toggle menu"
+            aria-expanded={mobileOpen}
             onClick={() => setMobileOpen((prev) => !prev)}
           >
             {mobileOpen ? <X className="size-5" /> : <Menu className="size-5" />}
@@ -118,7 +119,7 @@ export function Navbar() {
       </div>
 
       {mobileOpen && (
-        <div className="border-t border-border bg-background px-4 py-4 md:hidden">
+        <div className="animate-fade-up border-t border-border bg-background px-4 py-4 md:hidden">
           <div className="flex flex-col gap-3 text-sm">
             <NavLink
               to="/"
