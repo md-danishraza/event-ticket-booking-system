@@ -17,6 +17,14 @@ export class InsufficientSeatsError extends Error {
 }
 
 export function assertValidTicketCount(
-  _tickets: number,
-  _seatsAvailable: number,
-): void {}
+  tickets: number,
+  seatsAvailable: number,
+): void {
+  if (!Number.isInteger(tickets) || tickets < 1) {
+    throw new InvalidTicketCountError();
+  }
+
+  if (tickets > seatsAvailable) {
+    throw new InsufficientSeatsError(tickets, seatsAvailable);
+  }
+}
