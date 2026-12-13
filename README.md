@@ -82,7 +82,23 @@ sequenceDiagram
    ```
 
 ### Frontend
-*(Env vars, run, and test commands)*
+1. Navigate to `frontend/` and install dependencies:
+   ```bash
+   cd frontend
+   npm ci
+   ```
+2. Create `frontend/.env` from `frontend/.env.example`:
+   - `VITE_API_BASE_URL` — Backend API base URL (e.g. `http://localhost:3000` locally or your Render service URL)
+3. Run the dev server:
+   ```bash
+   npm run dev
+   ```
+4. Lint, build, and run tests:
+   ```bash
+   npm run lint   # oxlint src/
+   npm run build  # tsc -b && vite build
+   npm test       # Vitest + React Testing Library
+   ```
 
 ## API Documentation
 Interactive Swagger / OpenAPI docs are served at **`/api/docs`** (OpenAPI JSON at `/api/docs-json`).
@@ -134,13 +150,23 @@ Interactive Swagger / OpenAPI docs are served at **`/api/docs`** (OpenAPI JSON a
 - **Result:** `4 passed, 4 total` suites | `11 passed, 11 total` tests (`28.811 s`)
 - Suites: `test/app.e2e-spec.ts`, `test/auth.e2e-spec.ts`, `test/events.e2e-spec.ts`, `test/bookings.e2e-spec.ts` (including concurrent overbooking atomicity against Supabase PostgreSQL).
 
+### Frontend Component & State Tests (`npm test`)
+- **Result:** `10 passed (10)` files | `33 passed (33)` tests (`24.19 s`)
+- **Files Covered:**
+  - `src/features/auth/auth.slice.test.ts` (5 tests)
+  - `src/components/layout/ProtectedRoute.test.tsx` (3 tests) & `Navbar.test.tsx` (3 tests)
+  - `src/pages/LoginPage.test.tsx` (3 tests) & `RegisterPage.test.tsx` (3 tests)
+  - `src/components/events/EventCard.test.tsx` (3 tests) & `BookTicketsDialog.test.tsx` (4 tests)
+  - `src/pages/MyBookingsPage.test.tsx` (3 tests)
+  - `src/components/admin/EventFormDialog.test.tsx` (3 tests) & `src/pages/AdminPage.test.tsx` (3 tests)
+
 ## My AI Usage
 - **Tools used:**
 - **How I used them:**
 - **Reflection:**
 
 ## Deployment
-- **Live Frontend:** *(Pending)*
+- **Live Frontend:** https://event-ticket-booking-tdd.netlify.app/ *(Netlify — SPA routing & build configured via `frontend/netlify.toml`)*
 - **Live Backend:** *(Render Web Service — configured via `render.yaml`)*
   - **Root Directory:** `backend`
   - **Build Command:** `npm ci && npx prisma generate && npm run build`
@@ -161,6 +187,16 @@ Interactive Swagger / OpenAPI docs are served at **`/api/docs`** (OpenAPI JSON a
 │   │   └── users/
 │   └── test/
 ├── frontend/
+│   ├── netlify.toml
+│   ├── public/{favicon.png,robots.txt,sitemap.xml}
+│   └── src/
+│       ├── app/
+│       ├── components/{admin,bookings,events,layout,ui}/
+│       ├── features/{api,auth,bookings,events}/
+│       ├── lib/
+│       ├── pages/
+│       ├── routes/
+│       └── test/
 ├── prompts/
 ├── render.yaml
 └── README.md
