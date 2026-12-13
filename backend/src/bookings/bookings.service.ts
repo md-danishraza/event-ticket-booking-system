@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -15,6 +16,13 @@ import {
   calculateBookingTotal,
   InvalidBookingPriceError,
 } from './domain/booking-price.calculator.js';
+import {
+  assertCanCancelBooking,
+  BookingAlreadyCancelledError,
+  BookingOwnershipError,
+  CancellationPolicyInput,
+  CancellationWindowClosedError,
+} from './domain/cancellation.policy.js';
 import {
   assertValidTicketCount,
   InsufficientSeatsError,
@@ -32,7 +40,7 @@ export class BookingsService {
     dto: BookTicketsDto,
     now: Date = new Date(),
   ): Promise<BookingResponseDto> {
-    this.validateTicketInteger(dto.tickets);
+    this.validateTickets(dto.tickets);
 
     return this.prisma.$transaction(async (tx) => {
       const event = await tx.event.findUnique({ where: { id: dto.eventId } });
@@ -41,7 +49,7 @@ export class BookingsService {
       }
 
       this.validateEventBookable(event.startTime, now);
-      this.validateSeatAvailability(dto.tickets, event.seatsAvailable);
+      this.validateTickets(dto.tickets, event.seatsAvailable);
 
       const decremented = await tx.event.updateMany({
         where: {
@@ -88,19 +96,76 @@ export class BookingsService {
   }
 
   async cancel(
-    _userId: string,
-    _bookingId: string,
-    _now?: Date,
+    userId: string,
+    bookingId: string,
+    now: Date = new Date(),
   ): Promise<BookingResponseDto> {
-    throw new Error('Not implemented');
+    return this.prisma.$transaction(async (tx) => {
+      const booking = await tx.booking.findUnique({
+        where: { id: bookingId },
+        include: { event: true },
+      });
+      if (!booking) {
+        throw new NotFoundException(`Booking ${bookingId} not found`);
+      }
+
+      this.validateCancellation({
+        bookingUserId: booking.userId,
+        requesterUserId: userId,
+        status: booking.status,
+        eventStartTime: booking.event.startTime,
+        now,
+      });
+
+      const flipped = await tx.booking.updateMany({
+        where: { id: bookingId, status: BookingStatus.CONFIRMED },
+        data: { status: BookingStatus.CANCELLED },
+      });
+      if (flipped.count === 0) {
+        throw new ConflictException('Booking is already cancelled');
+      }
+
+      await tx.event.update({
+        where: { id: booking.eventId },
+        data: { seatsAvailable: { increment: booking.tickets } },
+      });
+
+      return BookingResponseDto.fromPrisma({
+        ...booking,
+        status: BookingStatus.CANCELLED,
+      });
+    });
   }
 
-  private validateTicketInteger(tickets: number): void {
+  private validateCancellation(input: CancellationPolicyInput): void {
     try {
-      assertValidTicketCount(tickets, Number.MAX_SAFE_INTEGER);
+      assertCanCancelBooking(input);
+    } catch (error) {
+      if (error instanceof BookingOwnershipError) {
+        throw new ForbiddenException(error.message);
+      }
+      if (error instanceof BookingAlreadyCancelledError) {
+        throw new ConflictException(error.message);
+      }
+      if (error instanceof CancellationWindowClosedError) {
+        throw new BadRequestException(error.message);
+      }
+      throw error;
+    }
+  }
+
+  private validateTickets(
+    tickets: number,
+    seatsAvailable: number = Number.MAX_SAFE_INTEGER,
+  ): void {
+    try {
+      assertValidTicketCount(tickets, seatsAvailable);
     } catch (error) {
       if (error instanceof InvalidTicketCountError) {
         throw new BadRequestException(error.message);
+      }
+      if (error instanceof InsufficientSeatsError) {
+        throw new ConflictException(error.message);
       }
       throw error;
     }
@@ -115,23 +180,6 @@ export class BookingsService {
         error instanceof PastEventDateError
       ) {
         throw new BadRequestException(error.message);
-      }
-      throw error;
-    }
-  }
-
-  private validateSeatAvailability(
-    tickets: number,
-    seatsAvailable: number,
-  ): void {
-    try {
-      assertValidTicketCount(tickets, seatsAvailable);
-    } catch (error) {
-      if (error instanceof InvalidTicketCountError) {
-        throw new BadRequestException(error.message);
-      }
-      if (error instanceof InsufficientSeatsError) {
-        throw new ConflictException(error.message);
       }
       throw error;
     }
