@@ -5,6 +5,9 @@ dotenv.config();
 
 export default defineConfig({
   schema: "prisma/schema.prisma",
+  migrations: {
+    seed: "node prisma/seed.ts",
+  },
   datasource: {
     url: process.env.DIRECT_URL,
   },

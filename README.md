@@ -65,11 +65,13 @@ sequenceDiagram
    - `DIRECT_URL` — Supabase Direct/Session URL (port `5432`, `?schema=event-booking`) for Prisma CLI
    - `JWT_SECRET` — Strong random secret for signing JWTs
    - `CORS_ORIGIN` — Comma-separated allowed frontend origin(s), e.g. `http://localhost:5173`
-3. Generate Prisma Client and sync the schema:
+3. Generate Prisma Client, sync the schema, and seed sample data (admin + demo user + 7 events):
    ```bash
    npx prisma generate
    npx prisma db push
+   npx prisma db seed
    ```
+   *(Default seeded accounts: `admin@pulsetix.dev` / `Admin1234!` and `demo@pulsetix.dev` / `Demo1234!`, configurable via `SEED_*` env vars.)*
 4. Run the API locally (Swagger UI available at `http://localhost:3000/api/docs`):
    ```bash
    npm run start:dev
@@ -177,7 +179,7 @@ Interactive Swagger / OpenAPI docs are served at **`/api/docs`** (OpenAPI JSON a
 ## Project Structure
 ```text
 ├── backend/
-│   ├── prisma/schema.prisma
+│   ├── prisma/{schema.prisma,seed.ts}
 │   ├── src/
 │   │   ├── auth/
 │   │   ├── bookings/{domain,dto}/
