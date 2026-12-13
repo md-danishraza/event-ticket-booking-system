@@ -71,4 +71,59 @@ describe('AuthService', () => {
       expect((result as Record<string, unknown>).passwordHash).toBeUndefined();
     });
   });
+
+
+  describe('login', () => {
+    it('throws UnauthorizedException for unknown email', async () => {
+      usersService.findByEmail.mockResolvedValue(null);
+
+      await expect(
+        authService.login({
+          email: 'unknown@example.com',
+          password: 'Password123!',
+        }),
+      ).rejects.toThrow(UnauthorizedException);
+    });
+
+    it('throws UnauthorizedException for wrong password', async () => {
+      const passwordHash = await bcrypt.hash('CorrectPassword123!', 10);
+      usersService.findByEmail.mockResolvedValue({
+        id: 'user-1',
+        email: 'danish@example.com',
+        passwordHash,
+        role: Role.USER,
+        createdAt: new Date(),
+      });
+
+      await expect(
+        authService.login({
+          email: 'danish@example.com',
+          password: 'WrongPassword!',
+        }),
+      ).rejects.toThrow(UnauthorizedException);
+    });
+
+    it('returns accessToken signed with sub and role payload on valid credentials', async () => {
+      const passwordHash = await bcrypt.hash('Password123!', 10);
+      usersService.findByEmail.mockResolvedValue({
+        id: 'user-1',
+        email: 'danish@example.com',
+        passwordHash,
+        role: Role.ADMIN,
+        createdAt: new Date(),
+      });
+      jwtService.signAsync.mockResolvedValue('signed.jwt.token');
+
+      const result = await authService.login({
+        email: 'danish@example.com',
+        password: 'Password123!',
+      });
+
+      expect(jwtService.signAsync).toHaveBeenCalledWith({
+        sub: 'user-1',
+        role: Role.ADMIN,
+      });
+      expect(result).toEqual({ accessToken: 'signed.jwt.token' });
+    });
+  });
 });
