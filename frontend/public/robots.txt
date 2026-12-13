@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://event-ticket-booking-tdd.netlify.app/sitemap.xml
