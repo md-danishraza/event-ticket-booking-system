@@ -29,4 +29,34 @@ export class CancellationWindowClosedError extends Error {
   }
 }
 
-export function assertCanCancelBooking(_input: CancellationPolicyInput): void {}
+export function isBookingOwner(
+  bookingUserId: string,
+  requesterUserId: string,
+): boolean {
+  return bookingUserId === requesterUserId;
+}
+
+export function isAlreadyCancelled(status: BookingStatusValue): boolean {
+  return status === 'CANCELLED';
+}
+
+export function hasEventStarted(
+  eventStartTime: Date,
+  now: Date = new Date(),
+): boolean {
+  return now.getTime() >= eventStartTime.getTime();
+}
+
+export function assertCanCancelBooking(input: CancellationPolicyInput): void {
+  if (!isBookingOwner(input.bookingUserId, input.requesterUserId)) {
+    throw new BookingOwnershipError();
+  }
+
+  if (isAlreadyCancelled(input.status)) {
+    throw new BookingAlreadyCancelledError();
+  }
+
+  if (hasEventStarted(input.eventStartTime, input.now)) {
+    throw new CancellationWindowClosedError();
+  }
+}
