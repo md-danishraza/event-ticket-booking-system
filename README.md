@@ -130,7 +130,27 @@ Interactive Swagger / OpenAPI docs are served at **`/api/docs`** (OpenAPI JSON a
 6. Events with existing `CONFIRMED` bookings cannot be deleted (`409 Conflict`) so active reservations are never silently orphaned.
 
 ## Screenshots
-*(Add UI and Swagger screenshots)*
+
+### Hero & Discovery
+![Hero and Event Search](media/Screenshot%202026-12-13%20211755.png)
+
+### Upcoming Events Catalog
+![Upcoming Events Grid](media/Screenshot%202026-12-13%20211805.png)
+
+### My Bookings & Cancellation Flow
+![My Bookings Dashboard](media/Screenshot%202026-12-13%20212010.png)
+
+![Cancel Booking Confirmation Modal](media/Screenshot%202026-12-13%20212019.png)
+
+### Admin Console (Event CRUD & Seat Inventory)
+![Admin Event Management Table](media/Screenshot%202026-12-13%20212109.png)
+
+![Create Event Modal](media/Screenshot%202026-12-13%20212117.png)
+
+![Add Seats Modal](media/Screenshot%202026-12-13%20212125.png)
+
+### Swagger OpenAPI (`/api/docs`)
+![Swagger API Documentation](media/image.png)
 
 ## Test Report
 
@@ -163,13 +183,13 @@ Interactive Swagger / OpenAPI docs are served at **`/api/docs`** (OpenAPI JSON a
   - `src/components/admin/EventFormDialog.test.tsx` (3 tests) & `src/pages/AdminPage.test.tsx` (3 tests)
 
 ## My AI Usage
-- **Tools used:**
-- **How I used them:**
-- **Reflection:**
+- **Tools used:** DeepSeek (high-temperature mode for creative ideation and UI/UX direction) and Google Gemini via Antigravity (pair programmer for complex logic, architecture, and TDD execution).
+- **How I used them:** Used DeepSeek to brainstorm visual polish, branding, and creative UX ideas. Paired with Gemini in Antigravity through strict Red → Green → Refactor cycles across pure `domain/` rules, transactional Prisma `$transaction` booking/cancellation logic, NestJS/RTK Query integration, Jest & Vitest test suites, and Render/Netlify deployment configuration. Raw, unedited AI session logs are archived in `prompts/`, and AI-assisted commits include `Co-authored-by: Gemini`.
+- **Reflection:** Writing failing tests first (`test:` → `feat:` → `refactor:`) made AI pair programming far more reliable—every business invariant (no negative seats under concurrency, locked `totalPrice` snapshots, untouched seats on failed bookings, and role/ownership boundaries) was pinned by tests before implementation. Isolating framework-free `domain/` modules kept unit tests instant while e2e tests proved real HTTP + Supabase PostgreSQL behavior.
 
 ## Deployment
 - **Live Frontend:** https://event-ticket-booking-tdd.netlify.app/ *(Netlify — SPA routing & build configured via `frontend/netlify.toml`)*
-- **Live Backend:** *(Render Web Service — configured via `render.yaml`)*
+- **Live Backend:** https://event-ticket-booking-system-k9ds.onrender.com/ *(Swagger API Docs: https://event-ticket-booking-system-k9ds.onrender.com/api/docs — configured via `render.yaml`)*
   - **Root Directory:** `backend`
   - **Build Command:** `npm ci && npx prisma generate && npm run build`
   - **Start Command:** `node dist/main.js`
