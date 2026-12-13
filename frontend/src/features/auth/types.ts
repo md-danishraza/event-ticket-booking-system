@@ -26,6 +26,10 @@ export interface RegisterResponse {
   role: Role;
 }
 
+export function isValidEmail(email: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+}
+
 export function decodeJwtUser(token: string, email?: string): AuthUser | null {
   try {
     const parts = token.split('.');
