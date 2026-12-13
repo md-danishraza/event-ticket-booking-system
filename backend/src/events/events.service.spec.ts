@@ -147,6 +147,28 @@ describe('EventsService', () => {
     });
   });
 
+  describe('findOne', () => {
+    it('returns the event when found', async () => {
+      const event = makeEvent();
+      prisma.event.findUnique.mockResolvedValue(event);
+
+      const result = await service.findOne('event-1');
+
+      expect(prisma.event.findUnique).toHaveBeenCalledWith({
+        where: { id: 'event-1' },
+      });
+      expect(result).toEqual(event);
+    });
+
+    it('throws NotFoundException when event does not exist', async () => {
+      prisma.event.findUnique.mockResolvedValue(null);
+
+      await expect(service.findOne('missing-id')).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+  });
+
   describe('search', () => {
     it('filters by name (case-insensitive)', async () => {
       prisma.event.findMany.mockResolvedValue([]);

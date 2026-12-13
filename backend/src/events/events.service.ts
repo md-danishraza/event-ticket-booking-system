@@ -53,6 +53,14 @@ export class EventsService {
     });
   }
 
+  async findOne(id: string): Promise<Event> {
+    const event = await this.prisma.event.findUnique({ where: { id } });
+    if (!event) {
+      throw new NotFoundException(`Event ${id} not found`);
+    }
+    return event;
+  }
+
   async search(query: SearchEventsDto): Promise<Event[]> {
     const where: Prisma.EventWhereInput = {};
 
@@ -91,7 +99,7 @@ export class EventsService {
   }
 
   async update(id: string, dto: UpdateEventDto): Promise<Event> {
-    const existing = await this.findEventOrThrow(id);
+    const existing = await this.findOne(id);
 
     const data: Prisma.EventUpdateInput = {};
     if (dto.eventCode !== undefined) {
@@ -127,7 +135,7 @@ export class EventsService {
       throw error;
     }
 
-    await this.findEventOrThrow(id);
+    await this.findOne(id);
 
     return this.prisma.event.update({
       where: { id },
@@ -138,7 +146,7 @@ export class EventsService {
   }
 
   async delete(id: string): Promise<void> {
-    await this.findEventOrThrow(id);
+    await this.findOne(id);
 
     const confirmedBookings = await this.prisma.booking.count({
       where: { eventId: id, status: BookingStatus.CONFIRMED },
@@ -198,13 +206,5 @@ export class EventsService {
       }
       throw error;
     }
-  }
-
-  private async findEventOrThrow(id: string): Promise<Event> {
-    const event = await this.prisma.event.findUnique({ where: { id } });
-    if (!event) {
-      throw new NotFoundException(`Event ${id} not found`);
-    }
-    return event;
   }
 }
