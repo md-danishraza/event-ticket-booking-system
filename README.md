@@ -55,13 +55,53 @@ sequenceDiagram
 ## Getting Started
 
 ### Backend
-*(Env vars, Prisma migrations, seed, run, and test commands)*
+1. Navigate to `backend/` and install dependencies:
+   ```bash
+   cd backend
+   npm ci
+   ```
+2. Create `backend/.env` from `backend/.env.example`:
+   - `DATABASE_URL` — Supabase Transaction Pooler URL (port `6543`, `?pgbouncer=true&schema=event-booking`)
+   - `DIRECT_URL` — Supabase Direct/Session URL (port `5432`, `?schema=event-booking`) for Prisma CLI
+   - `JWT_SECRET` — Strong random secret for signing JWTs
+   - `CORS_ORIGIN` — Comma-separated allowed frontend origin(s), e.g. `http://localhost:5173`
+3. Generate Prisma Client and sync the schema:
+   ```bash
+   npx prisma generate
+   npx prisma db push
+   ```
+4. Run the API locally (Swagger UI available at `http://localhost:3000/api/docs`):
+   ```bash
+   npm run start:dev
+   ```
+5. Run tests:
+   ```bash
+   npm test          # Unit tests
+   npm run test:cov  # Unit tests + coverage report
+   npm run test:e2e  # Integration / e2e tests (sequential against Postgres)
+   ```
 
 ### Frontend
 *(Env vars, run, and test commands)*
 
 ## API Documentation
-*(Endpoint table and example payloads)*
+Interactive Swagger / OpenAPI docs are served at **`/api/docs`** (OpenAPI JSON at `/api/docs-json`).
+
+| Method | Path | Auth | Description |
+|---|---|---|---|
+| `GET` | `/` , `/health` | Public | Health check (`{ "status": "ok" }`) |
+| `POST` | `/api/auth/register` | Public | Register a new `USER` account (`201`, duplicate `409`) |
+| `POST` | `/api/auth/login` | Public | Login and receive `{ accessToken }` (`200`, invalid `401`) |
+| `GET` | `/api/events` | Public | List upcoming events (`startTime > now`) |
+| `GET` | `/api/events/search` | Public | Filter by `name`, `venue`, `category`, `startFrom`, `startTo`, `minPrice`, `maxPrice` |
+| `GET` | `/api/events/:id` | Public | Get event details by ID (`404` if missing) |
+| `POST` | `/api/events` | `ADMIN` | Create event (`201`, duplicate code `409`, past date `400`) |
+| `PATCH` | `/api/events/:id` | `ADMIN` | Update event (`200`, duplicate code `409`, past date `400`) |
+| `PATCH` | `/api/events/:id/seats` | `ADMIN` | Increment `seatsAvailable` by integer `>= 1` |
+| `DELETE` | `/api/events/:id` | `ADMIN` | Delete event (blocked `409` if `CONFIRMED` bookings exist) |
+| `POST` | `/api/bookings` | Bearer JWT | Atomically book tickets (`201`, insufficient seats `409`, past event `400`) |
+| `GET` | `/api/bookings/me` | Bearer JWT | List bookings belonging to the authenticated user |
+| `PATCH` | `/api/bookings/:id/cancel` | Bearer JWT | Owner-only cancel before `startTime`; restores seats (`403`/`400`/`409`) |
 
 ## Business Rules
 1. Unique event codes across all events.
@@ -75,7 +115,24 @@ sequenceDiagram
 *(Add UI and Swagger screenshots)*
 
 ## Test Report
-*(Add Jest coverage table and test suite output)*
+
+### Backend Unit Tests (`npm run test:cov`)
+- **Result:** `10 passed, 10 total` suites | `60 passed, 60 total` tests (`14.341 s`)
+- **Overall Coverage:** `53.96%` Statements | `53.3%` Branches | `57.95%` Functions | `55.72%` Lines *(includes untested Nest modules/bootstrap/DTO declarations)*
+
+| Module / File | % Stmts | % Branch | % Funcs | % Lines |
+|---|---:|---:|---:|---:|
+| `src/events/domain` (`event-code`, `event-date`, `seat`) | 100 | 100 | 100 | 100 |
+| `src/bookings/domain` (`ticket-count`, `booking-price`, `cancellation`) | 100 | 95.65 | 100 | 100 |
+| `src/auth/auth.service.ts` | 100 | 85.71 | 100 | 100 |
+| `src/events/events.service.ts` | 89.15 | 72.88 | 100 | 92.2 |
+| `src/bookings/bookings.service.ts` | 89.06 | 70.96 | 100 | 88.52 |
+| `src/bookings/dto/booking-response.dto.ts` | 95.83 | 72.22 | 50 | 95.83 |
+| `src/app.controller.ts` & `src/app.service.ts` | 100 | 75–100 | 100 | 100 |
+
+### Backend E2E Tests (`npm run test:e2e`)
+- **Result:** `4 passed, 4 total` suites | `11 passed, 11 total` tests (`28.811 s`)
+- Suites: `test/app.e2e-spec.ts`, `test/auth.e2e-spec.ts`, `test/events.e2e-spec.ts`, `test/bookings.e2e-spec.ts` (including concurrent overbooking atomicity against Supabase PostgreSQL).
 
 ## My AI Usage
 - **Tools used:**
@@ -83,12 +140,28 @@ sequenceDiagram
 - **Reflection:**
 
 ## Deployment
-- **Live Frontend:**
-- **Live Backend:**
+- **Live Frontend:** *(Pending)*
+- **Live Backend:** *(Render Web Service — configured via `render.yaml`)*
+  - **Root Directory:** `backend`
+  - **Build Command:** `npm ci && npx prisma generate && npm run build`
+  - **Start Command:** `node dist/main.js`
+  - **Health Check Path:** `/health`
+  - **Required Env Vars:** `DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET`, `CORS_ORIGIN`
 
 ## Project Structure
 ```text
 ├── backend/
+│   ├── prisma/schema.prisma
+│   ├── src/
+│   │   ├── auth/
+│   │   ├── bookings/{domain,dto}/
+│   │   ├── common/{decorators,guards,pipes}/
+│   │   ├── events/{domain,dto}/
+│   │   ├── prisma/
+│   │   └── users/
+│   └── test/
 ├── frontend/
 ├── prompts/
+├── render.yaml
 └── README.md
+```
